@@ -94,6 +94,37 @@ main:has(.edition){inset:0 0 calc(var(--edge) + 52px)}
 main:has(.edition):after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--edge) + 52px);height:18px;background:linear-gradient(transparent,var(--paper));pointer-events:none}
 .edition{padding-bottom:40px}
 @media(min-width:851px) and (max-width:960px){#tools .pill.round{display:none}}
+
+/* Веера обеих ветвей */
+.fanView{position:absolute;inset:calc(var(--edge) + 60px) 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;justify-items:center}
+.fanView .stage{min-width:0;min-height:0}
+.fanView .folio{text-align:center}
+.fanView .unknown text{fill:#62665b}
+.fanLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px}
+.fanLinks button{min-height:38px;color:#39594a;font-size:13px;border-bottom:1px solid #c6cbbb}
+.fanLinks button:hover{border-color:currentColor}
+.fanLinks .tourStart{padding:0 12px;border:0;background:#e8ebe1;border-radius:20px}
+.touring .fanLinks{visibility:hidden}
+@media(max-width:850px){
+ .fanView{inset:112px 0 124px;gap:10px}
+ .fanLinks{gap:4px 16px}
+ .fanLinks button{font-size:12px}
+}
+@media(max-width:520px){
+ .fanView{inset:116px 0 122px;gap:6px}
+ .fanView .folio{font-size:10px}
+ .fanLinks{gap:0 14px}
+ .fanLinks button{font-size:11.5px;min-height:34px;gap:3px}
+ .fanLinks button:nth-child(3){display:none}
+}
+@media(max-height:620px){
+ .fanView .fanLinks,.fanView .folio{display:none}
+ .fanView{grid-template-rows:minmax(0,1fr)}
+}
+@media(max-height:520px) and (min-width:600px){
+ .fanView{inset:55px 0}
+ .treePage.mode7~footer #tools .zoom,.treePage.mode7~footer #tools button.round{display:none}
+}
 html{-webkit-text-size-adjust:100%}
 .album img{height:auto}
 .entry span,.row.intro>div{min-width:0;overflow-wrap:anywhere}
@@ -108,9 +139,7 @@ html{-webkit-text-size-adjust:100%}
 }
 @media(max-width:850px){
  #canvas:has(.generations){bottom:calc(var(--edge) + 96px)}
- .treePage.mode1 .stage,.treePage.mode0 .stage,main.map .stage{margin-top:110px;height:calc(100% - 225px)}
- .treePage.mode0 .stage{height:calc(100% - 295px)}
- .treePage.mode0 .familyline{bottom:134px}
+ .treePage.mode1 .stage,main.map .stage{margin-top:110px;height:calc(100% - 225px)}
  #tools{max-width:calc(100vw - 12px);flex-wrap:wrap;justify-content:center}
  .grid,.story,.list{padding-bottom:150px}
  #tools .seg button{padding:9px 10px}
@@ -125,8 +154,6 @@ html{-webkit-text-size-adjust:100%}
  .generations h2{margin-top:22px}
  #tools .seg button{padding-inline:8px}
  .tabs button{padding-inline:6px}
- .treePage.mode0 .stage{margin-top:123px;height:calc(100% - 345px)}
- .treePage.mode0 .familyline{bottom:158px}
  .treePage.mode0~footer #tools .zoom{display:none}
  .treePage.mode0~footer #tools .pill{font-size:11px}
  .treePage.mode0~footer #tools button{padding-inline:6px}
@@ -155,7 +182,7 @@ html{-webkit-text-size-adjust:100%}
  footer{flex-direction:row;align-items:end}
  footer #tools{justify-content:flex-end}
  .fatherStage{inset:52px 0}
- .treePage.mode1 .stage,.treePage.mode0 .stage,main.map .stage{margin-top:53px;height:calc(100% - 111px)}
+ .treePage.mode1 .stage,main.map .stage{margin-top:53px;height:calc(100% - 111px)}
  .edition,.generations,.list,.story,.grid{padding-top:66px}
  .treePage.mode0~footer #tools .zoom,.treePage.mode0~footer #tools button.round{display:none}
  footer:has(#tools:empty){justify-content:center}
@@ -219,7 +246,7 @@ places.push(['Воскресенское',74.625,55.081,'Здесь в 1904 и 1
 function show(s,back=null){M.hidden=true;lastPanel=back;D.innerHTML='<div class="between">'+(back?arrow('lastPanel()','prev','Назад'):'<span></span>')+arrow('closeSide()','x','Закрыть')+'</div>'+s;D.hidden=S.hidden=false;D.scrollTop=0;icons()}
 function closeSide(){D.hidden=S.hidden=M.hidden=true}
 S.onclick=closeSide;
-function menu(){M.innerHTML=btn('go(0,4)','Семейные истории')+btn('toFather()','Ткаченко и Рейжевские')+btn('playTour()','▷　Обзор архива · 50 с')+['Древо семьи','Галерея документов','Лента времени','Карта мест','Семейная книга'].map((l,i)=>btn('go('+i+',0)',l)).join('')+'<a href="#" onclick="go(1,1);return false">Указатель источников</a>'+btn('saveNotes()','Скачать заметки');M.hidden=!M.hidden}
+function menu(){M.innerHTML=btn('go(0,4)','Семейные истории')+btn('go(0,7)','Веер Ткаченко')+btn('go(0,0)','Веер Свиридовых')+btn('playTour()','▷　Обзор архива · 50 с')+['Галерея документов','Лента времени','Карта мест','Семейная книга'].map((l,i)=>btn('go('+(i+1)+',0)',l)).join('')+'<a href="#" onclick="go(1,1);return false">Указатель источников</a>'+btn('saveNotes()','Скачать заметки');M.hidden=!M.hidden}
 document.addEventListener('click',e=>{if(!e.target.closest('#popup,.brand'))M.hidden=true});
 const initials=n=>n.split(' ').map(x=>x[0]).filter(Boolean).filter((x,i,a)=>i===0||i===a.length-1).join('');
 const personRow=(id,label,callback)=>btn(callback||'profile('+id+')',(id===20?'<img src="'+A[91].pic+'" alt="">':'<b class="initial sm">'+esc(initials(P[id].name))+'</b>')+'<span>'+esc(P[id].name)+'<small>'+[label||role[id]||P[id].place||'Отдельная запись',P[id].dob].filter(Boolean).map(esc).join(' · ')+'</small></span>'+icon('next'),'entry');
@@ -279,20 +306,59 @@ function pan(svg,kind='main'){
 function svgBox(box,body){return '<svg class="stage" viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg"><g>'+body+'</g></svg>'}
 const node=(i,body)=>'<g class="node" role="button" aria-label="'+esc(P[i].name)+'" tabindex="0" onclick="profile('+i+')"><title>'+esc(P[i].name)+'</title>'+body+'</g>';
 const txt=(x,y,t,size,sty='')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+sty+'>'+esc(t)+'</text>';
-function fan(){
- const pt=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
- function arc(a,b,r,R,fill){return '<path d="M'+pt(r,a)+'L'+pt(R,a)+'A'+R+' '+R+' 0 0 1 '+pt(R,b)+'L'+pt(r,b)+'A'+r+' '+r+' 0 0 0 '+pt(r,a)+'Z" fill="'+fill+'" stroke="#f8f7f1" stroke-width="2"/>'}
- let body='';
- for(let i=1;i<=6;i++){
- let outer=i>=3;if(depth===1&&outer)continue;
- let a=-105+(outer?(i-3)*52.5:(i-1)*105),b=a+(outer?52.5:105),m=(a+b)/2,r=outer?314:145,R=outer?489:314;
- let [x,y]=pt((r+R)/2,m),[first,pat,last]=P[i].name.split(' '),p=arc(a,b,r,R,outer?tint[i]:i===1?'#e4dcca':'#d0dde0');
- p+='<g transform="translate('+x+' '+y+') rotate('+(Math.abs(m)>70?Math.sign(m)*(Math.abs(m)-90):m*.32)+')">'+txt(0,-17,first+' '+pat,Math.abs(m)>70?16:outer?19:17)+txt(0,13,last,27)+txt(0,39,P[i].dob||'Год неизвестен',14,'class="sans"')+'</g>';
- body+=node(i,p);
+const fanModes=[0,7],fanOptions=[[0,1,6],[7,3,5]];
+function fanView(father){
+ const compact=typeof matchMedia==='function'&&matchMedia('(max-aspect-ratio: 4/5)').matches;
+ const limit=compact?(father?38:47):73, radius=compact?610:548, core=compact?100:84;
+ const step=(radius-core)/(father?5:depth);
+ const point=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
+ function slice(lo,hi,n,end,fill){
+  const r=core+(n-1)*step,R=core+end*step;
+  return '<path d="M'+point(r,lo)+'L'+point(R,lo)+'A'+R+' '+R+' 0 0 1 '+point(R,hi)+'L'+point(r,hi)+'A'+r+' '+r+' 0 0 0 '+point(r,lo)+'Z" fill="'+fill+'" stroke="var(--paper)" stroke-width="3"/>'
  }
- body+=node(1,'<circle cx="-30" cy="-55" r="37" fill="#d9e2d0" stroke="#f8f7f1" stroke-width="3"/>'+txt(-30,-47,'ВС',22,'font-style="italic"'))+node(2,'<circle cx="33" cy="-55" r="37" fill="#d3dfe4" stroke="#f8f7f1" stroke-width="3"/>'+txt(33,-47,'НГ',22,'font-style="italic"'))+txt(0,15,'Валентина и Николай',26)+txt(0,40,'По семейному рассказу',14,'class="sans"');
- return svgBox(depth===2?'-575 -615 1150 920':'-435 -430 870 700',body)+'<div class="familyline">'+btn('playTour()','▷　Обзор · 50 с','tourStart')+btn('go(0,1)','Братья, сёстры и дети '+icon('next'))+btn('documentView(57)','Две фамилии на одном листе '+icon('next'))+'</div>'
+ let body='';
+ function sector(i,n,lo,hi,fill,lines,detail='',end=n){
+  const a=lo*limit,b=hi*limit,m=(a+b)/2;
+  const inset=compact?(father?(n===3?5:10):-30):3;
+  const [x,y]=point(core+((n+end)/2-.5)*step-inset,m);
+  const title=compact?(father?(n===3?29:31):29):25,small=compact?(father?24:25):17;
+  const gap=compact?(father?29:34):27;
+  let label='<g transform="translate('+x+' '+y+') rotate('+m+')">';
+  const rows=[...lines,...(detail?[detail]:[])];
+  rows.forEach((s,j)=>{
+   const isNote=detail&&j===rows.length-1;
+   label+=txt(0,(j-(rows.length-1)/2)*gap+(isNote?small:title)*.32,s,isNote?small:title,isNote?'class="sans"':'')
+  });
+  const piece=slice(a,b,n,end,fill)+label+'</g>';
+  body+=i?node(i,piece):'<g class="unknown">'+piece+'</g>'
+ }
+ const full=i=>P[i].name.split(' '), short=i=>[full(i)[0],full(i).at(-1)];
+ if(father){
+  sector(29,1,-1,1,'#c4d9cd',short(29));
+  sector(30,2,-1,1,'#d7e5d7',['Андрей Ткаченко']);
+  sector(32,3,-1,0,'#e3d5bd',compact?short(32):['Николай Ткаченко'],P[32].dob);
+  sector(33,3,0,1,'#c6dce1',['Ася Азатулина'],P[33].dob);
+  sector(0,4,-1,0,'url(#unfilled)',['Родители Николая'],'Имена неизвестны',5);
+  sector(34,4,0,1,'#d4e4e6',['Мария Рейжевская'],P[34].dob);
+  sector(35,5,0,1,'#ebddcc',['Иосиф Рейжевский'],'Вероятное имя');
+  body=node(28,'<circle r="'+core+'" fill="#305648" stroke="var(--paper)" stroke-width="3"/>'+txt(0,-5,'Егор',compact?40:32,'style="fill:white"')+txt(0,28,'Ткаченко',compact?31:24,'style="fill:white"'))+body
+ }else{
+  for(let i=1;i<=(depth===2?6:2);i++){
+   const outer=i>2,lo=outer?(i-3)/2-1:i-2, name=full(i);
+   const lines=compact?short(i):[name.slice(0,2).join(' '),name.at(-1)];
+   sector(i,outer?2:1,lo,lo+(outer ? .5 : 1),tint[i],lines,P[i].dob)
+  }
+  body+='<circle r="'+core+'" fill="#305648" stroke="var(--paper)" stroke-width="3"/>'+txt(0,-7,'Валентина',compact?33:26,'style="fill:white"')+txt(0,24,'и Николай',compact?33:26,'style="fill:white"')
+ }
+ const width=Math.ceil(point(radius,limit)[0]+10);
+ const defs='<defs><pattern id="unfilled" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#deded4" stroke-width="1"/></pattern></defs>';
+ const label=father?'По отцовской линии · 6 поколений':'Свиридовы и Городничие';
+ const extra=father?btn('documentView('+docIds.father+')','Портрет отца Марии '+icon('next'))+btn('documentView('+docIds.group+')','Семейное фото, 1984 '+icon('next')):
+  btn('playTour()','▷　Обзор · 50 с','tourStart')+btn('go(0,1)','Братья, сёстры и дети '+icon('next'))+btn('documentView(57)','Две фамилии на одном листе '+icon('next'));
+ return '<section class="fanView"><div class="folio">'+label+'</div>'+svgBox([-width,-radius-6,width*2,radius+core+12].join(' '),defs+body)+'<div class="fanLinks">'+extra+'</div></section>'
 }
+function fan(){return fanView(false)}
+function fatherFan(){return fanView(true)}
 function familyTree(){
  let b='',pos={3:[295,112],4:[481,112],5:[917,112],6:[1103,112],1:[773,304],2:[1010,304],7:[85,304],8:[201,304],9:[317,304],10:[433,304],11:[549,304],12:[665,304],13:[116,500],14:[315,500],15:[66,662],16:[191,662]};
  pos[1]=[816,304];pos[7]=[68,304];pos[8]=[182,304];pos[9]=[296,304];pos[10]=[410,304];pos[11]=[524,304];pos[12]=[638,304];
@@ -504,7 +570,7 @@ const member=i=>i>0&&(i<=16||P[i]?.side==='father');
 P.forEach((p,i)=>{if(p?.side){role[i]=p.role;bio[i]=p.story}});
 bio[1]+=' Егор уточнил, что в семье было семеро детей. Валентина входит в число пяти сестёр. Общее место рождения детей пока не установлено.';
 bio[8]+=' В Омском указателе есть Мария Ивановна Свиридова из Воскресенского за 1923 год. Семья помнит 1922-й. В рижской газете 1952 года упомянута Свиридова без инициалов. Ни один источник пока не связывает Марию с обоими детьми.';
-bio[11]+=' В латвийской газете 1962 года назван бухгалтер Павел Свиридов. Его отчество, возраст и родители неизвестны. Николая и Валерия из того же хозяйства пока нельзя считать его сыновьями.';
+bio[11]+=' В латвийской газете 1962 года назван бухгалтер Павел Свиридов. Его отчество, возраст и родители неизвестны. В марте 1957 года заметку о том же совхозе подписал L. Sviridovs, в апреле 1958-го бухгалтер подписался P. Sviridovs. Обе подписи пока учитываем отдельно. Связь с Николаем и Валерием из того же хозяйства не установлена.';
 bio[13]+=' Документ с девичьей фамилией матери пока не найден.';
 bio[14]+=' Отчество указывает на имя отца Иван. Его полное имя пока неизвестно.';
 events.push(
@@ -544,7 +610,7 @@ function familyHome(){
  const person=(id,label)=>btn('profile('+id+')',label,'inlinePerson');
  return '<div class="edition"><section class="lead"><div class="print">'+photo('group','Евгений, Николай и Ася, 1984 год')+'<div>'+person(31,'Евгений')+', '+person(32,'Николай')+' и '+person(33,'Ася')+'<span>1984</span></div></div>'+
  '<div class="leadCopy"><div class="folio">Семейный архив　 /　 28 декабря 2026</div><h1>Шесть поколений<br>семьи Ткаченко</h1><p>На снимке дядя Женя с родителями. Его мама Ася родилась в Буе, а бабушка Мария — в Вильно. Судя по рассказам двух ветвей семьи, отца Марии звали Иосифом Рейжевским.</p>'+
- btn('toFather()','Открыть ветку Ткаченко '+icon('next'),'openTree')+btn('toSviridov()','Свиридовы и Городничие '+icon('next'),'read')+'</div></section>'+
+ btn('go(0,7)','Веер Ткаченко '+icon('next'),'openTree')+btn('go(0,0)','Свиридовы и Городничие '+icon('next'),'read')+'</div></section>'+
  '<div class="band"><h2>Семейные истории</h2>'+btn('go(0,2)','Все люди '+icon('next'),'read')+'</div><div class="chapters">'+
  '<section>'+photo('father','Фрагмент портрета отца Марии')+'<div><div class="folio">Вильно · Буй</div><h3>Отец Марии</h3><p>На снимке нет имени. Откуда мы знаем, что отца Марии, вероятно, звали Иосифом?</p>'+btn('profile(35)','История портрета '+icon('next'),'read')+'</div></section>'+
  '<section>'+photo('master','Портрет вагонного мастера Якова Рейжевского')+'<div><div class="folio">Буй · 1941</div><h3>Два Якова</h3><p>Так звали брата и сына Марии. В газете есть портрет мастера, который мог быть её братом.</p>'+link('train','Как он остановил поезд')+'</div></section>'+
@@ -553,7 +619,6 @@ function familyHome(){
  ['seven','census','pavel','val','books','soldier'].map(key=>artRow(docIds[key])).join('')+'</div><p class="endnote">Схемы составлены по рассказам семьи. Возможные совпадения отмечены в карточках. Книга и видео сохранили редакцию от 26 декабря.</p></div>'
 }
 
-function toSviridov(){go(0,matchMedia('(max-width:680px)').matches?6:1)}
 function sviridovList(){
  const groups=[['Родители Валентины и Николая',[3,4,5,6]],['Валентина и Николай',[1,2]],['Братья и сёстры Валентины',[7,8,9,10,11,12]],['Дети Марии',[13,14]],['Дочери Вали',[15,16]]];
  return '<div class="list generations"><div class="folio">Свиридовы · Городничие · Черевко</div><h1>Семья Валентины</h1>'+groups.map(([label,ids])=>'<section><h2>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
@@ -569,24 +634,28 @@ function generations(){
  ];
  return '<div class="list generations"><div class="folio">Ткаченко · Азатулины · Рейжевские</div><h1>Шесть поколений</h1>'+groups.map(([label,ids],n)=>'<section><h2><small>0'+(n+1)+'</small>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
 }
-function toFather(){go(0,matchMedia('(max-width:680px)').matches?5:3)}
 
 function go(next,sub=mode[next]){
  closeDoc();closeSide();selected=0;page=next;mode[next]=sub;scale=1;viewControl=null;C.className=next===0?'treePage mode'+sub:next===4?'book':next===3?'map':'';C.scrollTop=0;C.style.removeProperty('--tile');
  $('#nav').innerHTML=labels.map((t,i)=>btn('go('+i+')',t,i===page?'on':'')).join('');
- O.innerHTML=next===0?seg(['Обзор','Свиридовы','Ткаченко','Люди'],[1,1,3,2,0,2,1][sub],j=>j===1?'toSviridov()':j===2?'toFather()':'go(0,'+[4,1,3,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
+ O.innerHTML=next===0?seg(['Обзор','Свиридовы','Ткаченко','Люди'],[1,1,3,2,0,2,1,2][sub],j=>'go(0,'+[4,0,7,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
+ if(typeof history!=='undefined'&&location.protocol.startsWith('http')){
+  const hash=next===0&&sub===7?'#fan':next===0&&sub===0?'#fan-sviridov':'';
+  if(hash!==fanHash()&&(hash||['#fan','#fan-sviridov'].includes(fanHash())))history.replaceState(null,'',location.pathname+location.search+hash)
+ }
  T.innerHTML='';
  if(next===0){
-  C.innerHTML=[fan,familyTree,peopleList,fatherTree,familyHome,generations,sviridovList][sub]();
-  if(sub<2||sub===6)T.innerHTML=(sub===0?btn("depth=3-depth;go(0,0)",icon('layers')+(depth===2?'2 поколения':'1 поколение'),'pill'):'')+seg(['Веер','Схема','Поколения'],sub===6?2:sub,j=>'go(0,'+[0,1,6][j]+')');
-  if(sub===3||sub===5)T.innerHTML=seg(['Схема','Поколения'],sub===3?0:1,j=>'go(0,'+(j===0?3:5)+')')
+  C.innerHTML=[fan,familyTree,peopleList,fatherTree,familyHome,generations,sviridovList,fatherFan][sub]();
+  const options=fanOptions.find(group=>group.includes(sub));
+  if(sub===0)T.innerHTML=btn("depth=3-depth;go(0,0)",icon('layers')+(depth===2?'2 поколения':'1 поколение'),'pill');
+  if(options)T.innerHTML+=seg(['Веер','Схема','Поколения'],options.indexOf(sub),j=>'go(0,'+options[j]+')');
 
  }
  if(next===1)C.innerHTML=sub===0?'<div class="grid">'+pics.map(i=>btn('documentView('+i+')','<img loading="lazy" src="'+A[i].pic+'" alt="'+esc(A[i].title)+'">','',A[i].title)).join('')+'</div>':'<div class="list"><h1>Указатель</h1><p class="muted">'+(A.length-1)+' материалов · '+pics.length+' с изображениями</p>'+A.slice(1).map(a=>artRow(a.id)).join('')+'</div>';
  if(next===2)C.innerHTML=timeline();
  if(next===3)C.innerHTML=mapView();
  if(next===4){C.innerHTML=article();T.innerHTML=btn('contents()',icon('layers')+'Оглавление','pill')+btn('window.print()',icon('down')+'Печать книги','pill')}
- if((next===0&&(sub<2||sub===3))||(next===1&&!sub)||next===3){T.innerHTML+=zoomUI()+arrow("go(page)",'fit','Вписать в окно','pill round');if(C.querySelector('.stage'))viewControl=pan(C.querySelector('.stage'))}
+ if((next===0&&(sub<2||sub===3||sub===7))||(next===1&&!sub)||next===3){T.innerHTML+=zoomUI()+arrow("go(page)",'fit','Вписать в окно','pill round');if(C.querySelector('.stage'))viewControl=pan(C.querySelector('.stage'))}
  icons()
 }
 document.addEventListener('keydown',e=>{
@@ -597,7 +666,17 @@ document.addEventListener('keydown',e=>{
  if(!V.hidden&&['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1);
  if(['+','=','-','0'].includes(e.key)&&!e.metaKey&&!e.ctrlKey)zoomBy(e.key==='0'?0:e.key==='-'?-1:1,V.hidden?'main':'scan')
 });
-go(0,4);
+const fanHash=()=>typeof location!=='undefined'?location.hash:'';
+function startView(){go(0,fanHash()==='#fan'?7:fanHash()==='#fan-sviridov'?0:4)}
+if(typeof window!=='undefined'){
+ window.addEventListener('hashchange',startView);
+ window.matchMedia('(max-aspect-ratio: 4/5)').addEventListener('change',()=>{
+  if(page===0&&fanModes.includes(mode[0])){
+   C.innerHTML=fanView(mode[0]===7);viewControl=pan(C.querySelector('.stage'));icons()
+  }
+ })
+}
+startView();
 
 let tourTimer=null,tourStart=0,tourStep=0;
 const tourBar=document.createElement('div');
