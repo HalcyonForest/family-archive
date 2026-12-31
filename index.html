@@ -97,7 +97,7 @@ main:has(.edition):after{content:'';position:fixed;left:0;right:0;bottom:calc(va
 
 /* Веера обеих ветвей */
 .fanView{position:absolute;inset:calc(var(--edge) + 60px) 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;justify-items:center}
-.fanView .stage{min-width:0;min-height:0}
+.fanView .stage{min-width:0;min-height:0;height:auto;align-self:stretch;overflow:hidden}
 .fanView .folio{text-align:center}
 .fanView .unknown text{fill:#62665b}
 .fanLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px}
