@@ -97,7 +97,7 @@ main:has(.edition):after{content:'';position:fixed;left:0;right:0;bottom:calc(va
 
 /* Веера обеих ветвей */
 .fanView{position:absolute;inset:calc(var(--edge) + 60px) 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;justify-items:center}
-.bandButton{cursor:pointer}.bandButton:hover{filter:brightness(.94)}
+
 .fanView .stage{min-width:0;min-height:0;height:auto;align-self:stretch;overflow:hidden}
 .fanView .folio{text-align:center}
 .fanView .unknown text{fill:#62665b}
@@ -409,54 +409,61 @@ const paternalSectors=[
  [58,0,19,'#efe5d2'],[59,19,34.5,'#bcd1d5'],[34,34.5,50,'#d3e4e6'],
  [55,50,69,'#ede6d9'],[56,69,84.5,'#d4dfca'],[57,84.5,100,'#e1eadc'],[35,34.5,42.25,'#dee9ed'],[61,42.25,50,'#e1e6d5']
 ];
-const familyBands=[
- ['По матери','#b1c9de',[46,47,48,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]],
- ['Ткаченко','#9fcabd',[29,30,31,32,33,50,58]],
- ['Коростелёвы','#c4d2a8',[49,51,52,53,54,55,56,57]],
- ['Мария','#edc798',[35,61,78,34,59,40,41,42,43,44,62,63]],
- ['Яков','#e2b6ab',[37,64,65,66,67,68,69]],
- ['Соня и Миша','#cec0df',[38,39,70,45,71]],
- ['Александр','#adcbd4',[36,72,73,74,75,76,77]]
+const familyRings=[
+ ['Поколение Егора',[],[28,75,76,77]],
+ ['Родители и их поколение',[15,16,46],[29,50,63,74]],
+ ['Бабушки, дедушки и их поколение',[13,14,48,47],[49,30,31,51,52,42,43,62,44,68,69]],
+ ['Прабабушки, прадедушки и их поколение',[7,8,9,10,11,12,2,1],[53,54,32,33,40,41,64,65,66,67,45,71,72,73]],
+ ['Прапрабабушки, прапрадедушки и их поколение',[5,6,3,4],[55,56,57,58,59,34,36,37,38,70,39]],
+ ['Старшее поколение Рейжевских',[],[35,61,78]]
 ];
-let fanBranch=-1;
-function selectBand(k){fanBranch=k;go(0,mode[0])}
+const ringGroups=father=>familyRings.map(([label,left,right])=>[label,father?right:left.concat(right)]);
 function familyWheel(father){
- const groups=familyBands.map(([name,color,ids],i)=>({name,color,ids,i})).filter(g=>(!father||g.i!==0)&&(fanBranch<0||fanBranch===g.i));
- const count=groups.reduce((a,g)=>a+g.ids.length,0),single=groups.length===1;
- const span=single?165:240,step=single?175:160,base=single?130:212,outer=base+3*step;
+ const groups=ringGroups(father);
  const point=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
- function arc(r,R,a,b,color,opacity){
-  return '<path d="M'+point(r,a)+'L'+point(R,a)+'A'+R+' '+R+' 0 0 1 '+point(R,b)+'L'+point(r,b)+'A'+r+' '+r+' 0 0 0 '+point(r,a)+'Z" fill="'+color+'" fill-opacity="'+opacity+'" stroke="var(--paper)" stroke-width="3"/>'
+ let body='';
+ function cell(id,r,R,a,b){
+  const mid=(a+b)/2, [x,y]=point((r+R)/2,mid);
+  const direct=directIds.includes(id),mother=id<=16||[46,47,48].includes(id);
+  const fill=direct?(mother?'#b0cdd9':'#a7cbbd'):(mother?'#dae7ed':'#ede1cf');
+  const path='<path d="M'+point(r,a)+'L'+point(R,a)+'A'+R+' '+R+' 0 0 1 '+point(R,b)+'L'+point(r,b)+'A'+r+' '+r+' 0 0 0 '+point(r,a)+'Z" fill="'+fill+'" stroke="var(--paper)" stroke-width="3"/>';
+  const lines=P[id].name.includes(' ')&&!P[id].name.includes('(?)')?treeName(id):[P[id].name];
+  const radial=(b-a)*(r+54)*.01745<132;
+  const length=Math.max(...lines.map(v=>v.length)),width=radial?R-r-14:(b-a)*(r+24)*.01745-8;
+  const size=Math.min(direct?26:23,Math.floor(width/(length*.61)),radial?Math.floor((b-a)*r*.01745/2.5):26);
+  const rot=radial?mid+(mid<0?90:-90):mid+(mid>90?-180:mid< -90?180:0);
+  body+=node(id,path+'<g transform="translate('+x+' '+y+') rotate('+rot+')">'+lines.map((v,k)=>txt(0,(k-(lines.length-1)/2)*size*1.04+size*.31,v,size)).join('')+'</g>')
  }
- let body='',start=-span/2;
- for(const {name,color,ids,i} of groups){
-  const end=start+span*ids.length/count,mid=(start+end)/2;
-  if(!single){
-   const [x,y]=point(158,mid);
-   body+='<g role="button" class="bandButton" onclick="selectBand('+i+')">'+arc(100,base,start,end,color,1)+'<g transform="translate('+x+' '+y+') rotate('+(mid+(mid<0?90:-90))+')">'+txt(0,5,name,Math.min(18,155/name.length))+'</g></g>'
-  }
-  let offset=0;
-  for(let ring=0;ring<3;ring++){
-   const n=[Math.max(1,Math.round(ids.length*.24)),Math.round(ids.length*.33),ids.length-offset][ring];
-   const r=base+ring*step;
-   for(let j=0;j<n;j++){
-    const id=ids[offset++],a=start+(end-start)*j/n,b=start+(end-start)*(j+1)/n,m=(a+b)/2;
-    const [x,y]=point(r+step/2,m);
-    const lines=P[id].name.includes(' ')&&!P[id].name.includes('(?)')?treeName(id):[P[id].name];
-    const font=Math.min(single?25:21,Math.floor((step-14)/(.63*Math.max(...lines.map(v=>v.length)))),Math.floor((b-a)*r*.017/2.5));
-    const label='<g transform="translate('+x+' '+y+') rotate('+(m+(m<0?90:-90))+')">'+lines.map((v,k)=>txt(0,(k-(lines.length-1)/2)*font*1.08+font*.31,v,font)).join('')+'</g>';
-    body+=node(id,arc(r,r+step,a,b,color,[.81,.61,.41][ring])+label)
-   }
-  }
-  start=end
+ // Keep the sectors of direct parents aligned above their children.
+ const start=father?-82:-64,split=father?-82:-32,end=father?18:24;
+ const radii=[0,125,258,397,536,671,801];
+ function band(n,ids,a,b){
+  const delta=(b-a)/ids.length;
+  ids.forEach((id,j)=>cell(id,radii[n],radii[n+1],a+j*delta,a+(j+1)*delta))
  }
- body+=node(28,'<circle r="98" fill="#305648"/>'+txt(0,-6,'Егор',36,'style="fill:white"')+txt(0,26,'Ткаченко',28,'style="fill:white"'));
- const title=single?groups[0].name:(father?'По отцу':'Вся семья по ветвям')+' · '+(count+1)+' человек';
- const jump=single?btn('selectBand(-1)','← Все ветви'):btn('bandMenu()','Увеличить ветвь '+icon('next'));
- return '<section class="fanView"><div class="folio">'+title+'</div>'+svgBox([-outer-5,-outer-5,outer*2+10,outer+(single?110:outer*.5+10)].join(' '),body)+'<div class="fanLinks">'+jump+btn('go(0,'+(father?14:13)+')','Прямые предки '+icon('next'))+'</div></section>'
-}
-function bandMenu(){
- show('<h1>Ветви семьи</h1><p>Цвет объединяет родственников. Кольца здесь не обозначают поколения.</p>'+familyBands.map(([name,color,ids],i)=>mode[0]===7&&!i?'':btn('selectBand('+i+')','<span>'+name+'</span>'+icon('next'),'entry')).join(''))
+ if(!father){
+  band(1,[15,16],-116,start-2);band(1,[46],start,split);
+  band(2,[13,14],-116,start-1);band(2,[48],start,-54);band(2,[47],-54,split);
+  band(3,[7,8,9,10,11,12],-116,-55);band(3,[2,1],-54,split);
+  band(4,[5,6,3,4],-54,split)
+ }
+ band(1,[29],split,end);band(1,[50,63,74],end+1.5,116);
+ band(2,[49,30],split,end);band(2,[31,51,52,42,43,62,44,68,69],end+1.5,116);
+ band(3,[53,54,32,33],split,end);band(3,[40,41,64,65,66,67,45,71,72,73],end+1.5,116);
+ const q=(end-split)/4;
+ band(4,[55],split,split+q);band(4,[56,57],split+q,split+2*q);
+ band(4,[58],split+2*q,end-q);band(4,[59,34],end-q,end);
+ band(4,[36,37,38,70,39],end+1.5,93);
+ band(5,[35,61,78],end-q/2-9,end-q/2+18);
+ body+=node(28,'<circle r="122" fill="#305648"/>'+txt(0,-5,'Егор',40,'style="fill:white"')+txt(0,33,'Ткаченко',32,'style="fill:white"'));
+ const peers=groups[0][1].slice(1);
+ peers.forEach((id,j)=>{
+  const x=(j-1)*178;
+  body+=node(id,'<rect x="'+(x-85)+'" y="221" width="170" height="62" rx="18" fill="#ede1cf"/>'+txt(x,260,P[id].name,23))
+ });
+ body+=txt(0,195,'Поколение Егора · по рассказу семьи',18,'class="sans"');
+ const info=btn('go(0,'+(father?5:10)+')','Все поколения '+icon('next'))+btn('go(0,'+(father?14:13)+')','Прямые предки '+icon('next'));
+ return '<section class="fanView"><div class="folio">'+(father?'По отцу':'Вся семья')+' · 6 поколений · '+groups.flatMap(g=>g[1]).length+' человек</div>'+svgBox('-680 -815 1360 1120',body)+'<div class="fanLinks">'+info+'</div></section>'
 }
 const fanModes=[0,7,8,13,14],fanOptions=[[0,1,6],[7,3,5],[8,9,10]];
 function fanView(father){
@@ -514,7 +521,7 @@ const lineGroups=[
 ];
 const directIds=lineGroups.flatMap(([,ids])=>ids);
 function joinedList(){
- return '<div class="list generations"><div class="folio">По отцу и по матери</div><h1>Предки Егора</h1>'+readLink("go(0,12)","Все пять ветвей Рейжевских")+lineGroups.map(([label,ids],n)=>'<section><h2><small>0'+(n+1)+'</small>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
+ return '<div class="list generations"><div class="folio">По отцу и по матери</div><h1>Шесть поколений</h1><p>В веере каждое кольцо — одно поколение. В центре дуги показаны прямые предки, по краям — родня того же поколения. Точные связи смотрите на схеме.</p>'+readLink("go(0,12)","Все пять ветвей Рейжевских")+ringGroups(false).map(([label,ids],n)=>'<section><h2><small>0'+(n+1)+'</small>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
 }
 // На телефоне поколения идут слева направо. Та же система координат сохраняет все линии родства.
 const portraitMode=()=>typeof matchMedia==='function'&&matchMedia('(max-aspect-ratio: 4/5)').matches;
@@ -892,13 +899,7 @@ places.push(
  ['Сергиев Посад',38.13,56.31,'По словам Егора, здесь похоронена Ася. Запись об Аисии Борисовне очень близко совпадает с семейными сведениями и свидетельством. Карточки Андрея и Марии требуют отдельной сверки. Город в указателе не устанавливает общее кладбище или участок.',[33],idsFor('aisiya birth oral andrei maria'),1],
  ['Ленинград',30.32,59.94,'Сегодня Санкт-Петербург. Евгений помнит, что здесь позднее жил Яков, брат Марии. Родные вспоминают семью Якова и его дочерей. Год переезда из Буя неизвестен.',[37],idsFor('uniform lar oral april'),1],
  ['Подбродзье',25.76,54.98,'Сейчас Пабраде. Местному врачу Моше Рейжевскому посвящены строки в показаниях Баварских. Возможно, это призывник с портрета 1910 года. Связь с семьёй из Буя остаётся открытой.',[60],idsFor('doctor testimony yiddish moiseiAlbum'),0]);
-const paternalGroups=[
- ['Родители Марии по семейным сведениям',[35,61]],
- ['Прапрабабушки, прапрадедушки и их поколение',[58,59,34,36,37,38,39,55,56,57]],
- ['Ася, Николай и их поколение',[33,32,40,41,45,53,54]],
- ['Андрей, Светлана и их поколение',[30,49,31,51,52,42,43,44]],
- ['Олег и его брат',[29,50]],['Егор',[28]]
-];
+const paternalGroups=ringGroups(true);
 function generations(){
  return '<div class="list generations"><div class="folio">По отцу · Ткаченко, Коростелёвы и Рейжевские</div><h1>Шесть поколений</h1>'+readLink("go(0,12)","Все пять ветвей Рейжевских")+paternalGroups.map(([label,ids],n)=>'<section><h2><small>0'+(n+1)+'</small>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
 }
@@ -1038,7 +1039,7 @@ for(const [tag,title,a,b,key,caption,...also] of newChapters){
 }
 
 function go(next,sub=mode[next]){
- if(page!==next||mode[0]!==sub)fanBranch=-1;
+
  closeDoc();closeSide();selected=0;page=next;mode[next]=sub;scale=1;viewControl=null;C.className=next===0?'treePage mode'+sub:next===4?'book':next===3?'map':'';C.scrollTop=0;C.style.removeProperty('--tile');
  $('#nav').innerHTML=labels.map((t,i)=>btn('go('+i+')',t,i===page?'on':'')).join('');
  O.innerHTML=next===0?seg(['Обзор','Семья','По отцу','По матери','Люди'],[3,3,4,2,0,2,3,2,1,1,1,2,2,1,2][sub],j=>'go(0,'+[4,9,3,0,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
