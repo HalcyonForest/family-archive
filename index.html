@@ -337,7 +337,7 @@ places.push(['Воскресенское',74.625,55.081,'Здесь в 1904 и 1
 function show(s,back=null){M.hidden=true;lastPanel=back;D.innerHTML='<div class="between">'+(back?arrow('lastPanel()','prev','Назад'):'<span></span>')+arrow('closeSide()','x','Закрыть')+'</div>'+s;D.hidden=S.hidden=false;D.scrollTop=0;icons()}
 function closeSide(){D.hidden=S.hidden=M.hidden=true}
 S.onclick=closeSide;
-function menu(){M.innerHTML=btn('go(0,12)','Рейжевские · пять ветвей')+btn('go(0,4)','Семейные истории')+btn('go(0,8)','Общий веер')+btn('go(0,7)','По отцу')+btn('go(0,11)','Схема Олега · 1996')+btn('go(1,2)','Новые документы')+btn('go(0,0)','По матери')+btn('playTour()','▷　Обзор архива · 50 с')+['Галерея документов','Лента времени','Карта мест','Семейная книга'].map((l,i)=>btn('go('+(i+1)+',0)',l)).join('')+'<a href="#" onclick="go(1,1);return false">Указатель источников</a>'+btn('saveNotes()','Скачать заметки');M.hidden=!M.hidden}
+function menu(){M.innerHTML=btn('go(0,12)','Рейжевские · пять ветвей')+btn('go(0,4)','Семейные истории')+btn('go(0,8)','Общий веер')+btn('go(0,3)','По отцу')+btn('go(0,11)','Схема Олега · 1996')+btn('go(1,2)','Новые документы')+btn('go(0,0)','По матери')+btn('playTour()','▷　Обзор архива · 50 с')+['Галерея документов','Лента времени','Карта мест','Семейная книга'].map((l,i)=>btn('go('+(i+1)+',0)',l)).join('')+'<a href="#" onclick="go(1,1);return false">Указатель источников</a>'+btn('saveNotes()','Скачать заметки');M.hidden=!M.hidden}
 document.addEventListener('click',e=>{if(!e.target.closest('#popup,.brand'))M.hidden=true});
 const initials=n=>n.split(' ').map(x=>x[0]).filter(Boolean).filter((x,i,a)=>i===0||i===a.length-1).join('');
 const personRow=(id,label,callback)=>btn(callback||'profile('+id+')',(id===20?'<img src="'+A[91].pic+'" alt="">':'<b class="initial sm">'+esc(initials(P[id].name))+'</b>')+'<span>'+esc(P[id].name)+'<small>'+[label||role[id]||P[id].place||'Отдельная запись',P[id].dob].filter(Boolean).map(esc).join(' · ')+'</small></span>'+icon('next'),'entry');
@@ -395,7 +395,7 @@ function pan(svg,kind='main'){
  svg.onpointerdown=e=>{moved=false;start=[pos(e),tx,ty,e.clientX,e.clientY]};
  svg.onpointermove=e=>{if(pinch||!start||!e.buttons)return;if(!moved&&Math.hypot(e.clientX-start[3],e.clientY-start[4])<5)return;moved=true;svg.setPointerCapture(e.pointerId);let p=pos(e);tx=start[1]+p.x-start[0].x;ty=start[2]+p.y-start[0].y;update()};
  svg.onpointerup=svg.onpointercancel=()=>{start=null};svg.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation()}},true);
- svg.ondblclick=e=>{if(!e.target.closest('.node'))zoom(z<2?3:0,pos(e))};zoom.focus=(v,k,x=.5)=>{z=k;tx=500-1000*x*k;ty=415-(58+714*v)*k;update()};update();return zoom
+ svg.ondblclick=e=>{if(!e.target.closest('.node'))zoom(z<2?3:0,pos(e))};zoom.center=el=>{const r=el.getBBox(),s=svg.getBoundingClientRect();z=Math.min(6,Math.max(1,145/(r.width*Math.min(s.width/w,s.height/h))));tx=x+w/2-(r.x+r.width/2)*z;ty=y+h/2-(r.y+r.height/2)*z;update()};zoom.focus=(v,k,x=.5)=>{z=k;tx=500-1000*x*k;ty=415-(58+714*v)*k;update()};update();return zoom
 }
 function svgBox(box,body){return '<svg class="stage" viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg"><g>'+body+'</g></svg>'}
 const node=(i,body)=>'<g class="node" role="button" aria-label="'+esc(P[i].name)+'" tabindex="0" onclick="profile('+i+')"><title>'+esc(P[i].name)+'</title>'+body+'</g>';
@@ -467,46 +467,60 @@ function joinedList(){
  return '<div class="list generations"><div class="folio">По отцу и по матери</div><h1>Предки Егора</h1>'+readLink("go(0,12)","Все пять ветвей Рейжевских")+lineGroups.map(([label,ids],n)=>'<section><h2><small>0'+(n+1)+'</small>'+label+'</h2>'+ids.map(i=>personRow(i)).join('')+'</section>').join('')+'</div>'
 }
 // На телефоне поколения идут слева направо. Та же система координат сохраняет все линии родства.
-function portraitChart(coords,edges,father){
- const height=father?1376:1340,width=950;
- const tx=father?940:938, a=father?1.09:1.12,b=height/(father?2110:2000);
- let body='<g transform="matrix(0 '+b+' '+(-a)+' 0 '+tx+' 0)">'+edges+'</g>';
- for(const [id,x,y] of coords){
-  const u=tx-y*a,v=x*b,fill=id===28?'#305648':id<=6||P[id].side==='mother'?'#ebdfce':directIds.includes(id)?'#d6e5dc':'#eee5d7';
-  const lines=P[id].name.includes(' ')?treeName(id):[P[id].name];
-  const detail={33:'1938',32:'1938',37:'брат Марии',41:'брат Аси',40:'брат Аси',49:'Ткаченко',38:'Соня',35:'Иосель',1:'1937',2:'1939'}[id];
-  const style=id===28?'style="fill:white"':'';
-  if(detail)lines.push(detail);
-  body+=node(id,'<rect x="'+(u-72)+'" y="'+(v-51)+'" rx="14" width="144" height="102" fill="'+fill+'"/>'+
-   lines.map((line,j)=>txt(u,v+7+(j-(lines.length-1)/2)*27,line,detail&&j===lines.length-1?18:Math.min(25,Math.round(247/line.length)),style)).join(''));
- }
- if(father)body+=txt(182,913,'По отцу',35)+txt(182,955,'Шесть поколений',26,'class="sans"');
- return '<div class="fatherStage">'+svgBox('0 -4 '+width+' '+(height+8),body)+'</div>'
-}
 const portraitMode=()=>typeof matchMedia==='function'&&matchMedia('(max-aspect-ratio: 4/5)').matches;
-function joinedTree(){
- const coords=[
-  [35,395,60],[61,605,60],[58,100,202],[59,300,202],[34,500,202],[55,700,202],[56,900,202],[57,1100,202],
-  [5,1300,202],[6,1500,202],[3,1700,202],[4,1900,202],
-  [32,100,344],[33,400,344],[53,700,344],[54,1000,344],[2,1400,344],[1,1800,344],
-  [30,250,486],[49,850,486],[48,1310,486],[47,1600,486],
-  [29,550,628],[46,1455,628],[28,1002.5,770]
+function joinedTree(){return familyChart(true)}
+function fatherTree(){return familyChart(false)}
+function familyChart(both){
+ // Columns become rows in portrait orientation. Each group shares one junction.
+ const rows=[
+ [[78,8],[35,9],[61,10]],
+ [[55,0],[56,1],[57,2],[58,3],[59,4],[34,5],[37,10],[39,11],[38,12],[70,13],[36,16]],
+ [[53,0],[54,1.5],[32,3],[33,4],[40,5],[41,7],[64,9],[65,10],[66,11],[67,12],[45,13],[71,14],[72,15],[73,16]],
+ [[51,0],[52,1],[49,2],[30,3],[31,4],[42,5],[43,6],[62,7],[44,8],[68,9.5],[69,10.5]],
+ [[50,3],[29,2],[63,6],[74,16]],
+ [[28,both ? .125 : 2],[75,15],[76,16],[77,17]]
  ];
+ if(both){
+ rows[1].push([5,-4],[6,-3],[3,-2],[4,-1]);
+ rows[2].push([2,-3.5],[1,-1.5]);rows[3].push([47,-2.5],[48,-1]);rows[4].push([46,-1.75])
+ }
+ const portrait=portraitMode(),cols=both?22:18;
+ const w=portrait?1176:cols*208,h=portrait?cols*120:6*164;
+ const point=(c,r)=>{const u=c+(both?4:0)+.5;return portrait?[(5.5-r)*196,u*120]:[u*208,(r+.5)*164]};
+ const pos=new Map();
+ rows.forEach((row,r)=>row.forEach(([id,c])=>pos.set(id,[c,r])));
  let body='';
- for(const [child,x,y] of coords){
-  const parents=coords.filter(([id])=>E.some(([p,k,c])=>p===id&&k==='parent'&&c===child));
-  if(!parents.length)continue;
-  const mid=y-71;
-  body+='<path d="M'+x+' '+y+'V'+mid+parents.map(([,px,py])=>'M'+x+' '+mid+'H'+px+'V'+py).join('')+'" stroke="#8c9a8d" stroke-width="2" fill="none"/>'
+ function line(points,dash=false){
+  body+='<path d="M'+points.map(p=>point(...p).join(' ')).join('L')+'" fill="none" stroke="'+(dash?'#99693d':'#82998d')+'" stroke-width="3" '+(dash?'stroke-dasharray="8 7"':'')+'/>'
  }
- if(portraitMode())return portraitChart(coords,body,false);
- for(const [i,x,y] of coords){
-  const name=treeName(i),fill=i===28?'#305648':i<=6||P[i].side==='mother'?'#ebdfce':'#d6e5dc';
-  const style=i===28?'style="fill:white"':'';
-  body+=node(i,'<rect x="'+(x-94)+'" y="'+(y-42)+'" width="188" height="84" rx="14" fill="'+fill+'"/>'+
-   txt(x,y-8,name[0],22,style)+txt(x,y+17,name[1],20,style))
+ function group(parents,children){
+  const all=parents.concat(children).map(i=>pos.get(i)),xs=all.map(p=>p[0]),mid=all[0][1]+.5;
+  line([[Math.min(...xs),mid],[Math.max(...xs),mid]]);
+  for(const p of all)line([p,[p[0],mid]])
  }
- return '<div class="fatherStage">'+svgBox('-12 -5 2024 835',body)+'</div>'
+ group([35,61],[34,36,37,38,39]);line([pos.get(78),pos.get(35)],true);
+ group([55],[53]);group([56,57],[54]);group([58],[32]);group([34],[33,40,41]);
+ line([pos.get(59),pos.get(33)]);
+ group([37],[64,65,66,67]);group([38,70],[45]);group([36],[72,73]);
+ line([pos.get(36),[17,1],[17,3.55],[16,3.55],pos.get(74)],true);
+ group([53,54],[51,52,49]);group([32,33],[30,31]);group([40],[42]);group([41],[43,44]);
+ group([65],[68,69]);line([pos.get(45),pos.get(71)]);line([pos.get(43),pos.get(62)]);
+ group([43],[63]);group([49,30],[29,50]);group([74],[75,76,77]);
+ if(both){group([5,6],[2]);group([3,4],[1]);group([1,2],[47]);group([47,48],[46])}
+ group(both?[29,46]:[29],[28]);
+ const detail={31:'Женя · брат Андрея',37:'брат Марии',41:'сын Марии',43:'дочь Якова',65:'дочь Якова Иосифовича',74:'правнучка · по семье',78:'по рассказу',45:'сын Сони',63:'дочь Ларисы',62:'муж Ларисы',71:'жена Виктора',72:'дочь Александра',35:'по семье',61:'по семье',33:'18.12.1938'};
+ for(const [id,p] of pos){
+  const [x,y]=point(...p),fill=id===28?'#305648':id<=6||P[id].side==='mother'?'#ebdfce':directIds.includes(id)?'#d6e5dc':'#eee5d7';
+  const lines=P[id].name.includes(' ')&&!P[id].name.includes('(?)')?treeName(id):[P[id].name];
+  const note=detail[id]||P[id].dob;
+  if(note)lines.push(note);
+  const half=portrait?83:95;
+  body+=node(id,'<rect x="'+(x-half)+'" y="'+(y-49)+'" width="'+(half*2)+'" height="98" rx="14" fill="'+fill+'"/>'+
+   lines.map((s,k)=>{const small=note&&k===lines.length-1;return txt(x,y+6+(k-(lines.length-1)/2)*26,s,Math.min(small?15:23,Math.floor((half*2-12)/(.62*s.length))),id===28?'style="fill:white"':small?'class="sans"':'')}).join(''))
+ }
+ const [x,y]=point(10,4.7);
+ body+=txt(x,y-22,'Рейжевские',30)+txt(x,y+12,'Пунктир — семейная версия',18,'class="sans"')+txt(x,y+39,'Нажмите на имя',17,'class="sans"');
+ return '<div class="fatherStage">'+svgBox('0 0 '+w+' '+h,body)+'</div>'
 }
 function sectorSize(lines,r,angle,limit){
  const chars=Math.max(...lines.map(text=>text.length));
@@ -556,7 +570,13 @@ function familyTree(){
  for(let [k,[x,y]] of Object.entries(pos)){let i=+k,n=P[i].name.split(' '),w=n.length>1?170:105;b+=node(i,'<rect x="'+(x-w/2)+'" y="'+(y-42)+'" rx="14" width="'+w+'" height="84" fill="'+(tint[i]||'#e5e4d7')+'"/>'+txt(x,y-(n.length>1?16:2),n[0],20)+(n.length>1?txt(x,y+5,n.at(-1),17):'')+txt(x,y+26,P[i].dob||'',13,'class="sans"'))}
  return svgBox('-35 -20 1270 895',b)
 }
-function locate(i){if(branchIds.includes(i)){go(0,12);const el=document.getElementById('kin'+i);el.scrollIntoView({block:'center'});el.querySelector('button').focus({preventScroll:true});return}go(0,directIds.includes(i)?9:P[i].side?3:1);let nodes=[...C.querySelectorAll('.node')].filter(n=>n.getAttribute('aria-label')===P[i].name);nodes[0]?.querySelector('path,rect,circle')?.setAttribute('stroke','#435c55');nodes[0]?.querySelector('path,rect,circle')?.setAttribute('stroke-width',4)}
+function locate(i){go(0,directIds.includes(i)?9:P[i].side?3:1);
+ const el=C.querySelector('.node[onclick="profile('+i+')"] rect');
+ if(!el)return;
+ el.setAttribute('stroke','#305648');el.setAttribute('stroke-width',5);
+ if([3,9].includes(mode[0]))viewControl.center(el)
+}
+
 const interpret={
  290:'В нижней части страницы, в пункте 8, напечатан номер формы. В следующей строке перечислены оба места, где её полагалось вести.',
  291:'Найдите раздел «Артиллерийские части», пункт 2а. Именно в дивизионе полагалось иметь первичную организацию.',
@@ -841,7 +861,7 @@ function relatives(){
  ['Мария · наша ветвь',family([34,59],family([33,32],family([30,49],family([29],row(28))+row(50))+row(31))+family([40],row(42))+family([41],family([43,62],row(63))+row(44)))],
  ['София',family([38,70],family([45,71],note('У Виктора пятеро детей. По рассказу Ларисы, в старом доме Рейжевских жил один из сыновей. Имена детей пока неизвестны.')))],
  ['Михаил',row(39)+note('Пятый ребёнок по записи 1923 года. Погиб в июле 1942 года. Его боевой путь изучала Мила, дочь Ларисы Яковлевны.')]];
- return '<div class="list kinTree"><div class="folio">Вильно · Буй</div><h1>Рейжевские</h1>'+note('Пять ветвей по воспоминаниям семьи. Нажмите на имя, чтобы открыть карточку. В записях Сони и Миши отец назван Осипом. Имена всех пятерых детей известны из семейного рассказа.')+family([35,61,78])+'<div class="kinJump">'+groups.map(([name],i)=>btn("document.getElementById('kinGroup"+i+"').scrollIntoView()",name.split(' ·')[0],'pill')).join('')+'</div>'+groups.map(([name,body],i)=>'<section id="kinGroup'+i+'"><h2>'+name+'</h2>'+body+'</section>').join('')+'</div>'
+ return '<div class="list kinTree"><div class="folio">Вильно · Буй</div><h1>Рейжевские</h1>'+readLink('go(0,3)','Показать на схеме')+note('Пять ветвей по воспоминаниям семьи. Нажмите на имя, чтобы открыть карточку. В записях Сони и Миши отец назван Осипом. Имена всех пятерых детей известны из семейного рассказа.')+family([35,61,78])+'<div class="kinJump">'+groups.map(([name],i)=>btn("document.getElementById('kinGroup"+i+"').scrollIntoView()",name.split(' ·')[0],'pill')).join('')+'</div>'+groups.map(([name,body],i)=>'<section id="kinGroup'+i+'"><h2>'+name+'</h2>'+body+'</section>').join('')+'</div>'
 }
 function peopleList(){
  const count=P.filter((_,i)=>member(i)).length;
@@ -851,39 +871,6 @@ function peopleList(){
  heading('По отцу · Айзатулины и Рейжевские')+rows([33,59,34,35,61,78,36,72,73,74,75,76,77,37,64,65,66,67,68,69,38,70,45,71,39,40,41,42,43,44,62,63])+
  heading('По матери · Семераз, Городничие, Свиридовы, Черевко')+rows([47,48,...Array.from({length:16},(_,i)=>i+1)])+
  heading('Отдельные записи')+rows(P.map((_,i)=>i).filter(i=>i&&!member(i)))+'</div>'
-}
-function fatherTree(){
- const coords=[
-  [35,1160,66,'Иосель · по семье'],[61,1370,66,'по семье'],
-  [55,110,211],[56,320,211],[57,530,211],[58,740,211],[59,950,211],[34,1160,211,'в браке Айзатулина'],
-  [36,1370,211,'1908 · Вильно'],[37,1580,211,'Буй · Ленинград'],[39,2000,211,'1923–1942'],[38,1790,211,'29.09.1919 · Буй'],
-  [53,110,356],[54,425,356,'в браке Коростелёва'],[32,740,356,P[32].dob],[33,985,356,'18.12.1938 · Буй'],
-  [40,1370,356,'Ося · брат Аси'],[41,1580,356,'брат Аси'],[45,1790,356,'сын Сони'],
-  [51,110,501],[52,320,501],[49,530,501,'в браке Ткаченко'],[30,740,501,'дедушка Егора'],[31,985,501,'брат Андрея'],
-  [42,1370,501,'сын Оси'],[43,1580,501,'дочь Якова'],[44,1790,501,'дочь Якова'],
-  [50,530,646,'брат Олега'],[29,740,646,'отец Егора'],[28,740,791,'Олегович']];
- // Линия Марии разветвляется к троим детям. От Бориса идёт отдельная линия к Асе.
- const lines=[
-  'M1160 66V139 M1370 66V139 M1160 139H2000 M1160 139V211 M1370 139V211 M1580 139V211 M1790 139V211 M2000 139V211',
-  'M110 211V356 M320 211V284H530V211 M425 284V356 M740 211V356',
-  'M950 211V356 M1160 211V284 M1020 356V284H1580V356 M1370 284V356 M1790 211V356',
-  'M110 356V428H530V501 M425 356V428 M110 428V501 M320 428V501',
-  'M740 356V428H985V356 M740 428V501 M985 428V501',
-  'M1370 356V501 M1580 356V501 M1580 428H1790V501',
-  'M530 501V573H740V501 M530 573V646 M740 573V791'
- ];
- let body='<path d="'+lines.join(' ')+'" stroke="#8c9a8d" stroke-width="2.3" fill="none"/>';
- if(portraitMode())return portraitChart(coords,body,true);
- for(const [i,x,y,detail] of coords){
-  const [first,last]=treeName(i),full=P[i].name.split(' '),fill=i===28?'#305648':directIds.includes(i)?'#d6e5dc':'#eee5d7';
-  const lines=full.length>1?[first,last]:[first],style=i===28?'style="fill:white"':'';
-  const small=detail||(full.length===3?full[1]:'');
-  if(small)lines.push(small);
-  body+=node(i,'<rect x="'+(x-96)+'" y="'+(y-49)+'" width="192" height="98" rx="14" fill="'+fill+'"/>'+
-   lines.map((s,k)=>txt(x,y+7+(k-(lines.length-1)/2)*25,s,small&&k===lines.length-1?14:22,style+(small&&k===lines.length-1?' class="sans"':''))).join(''))
- }
- body+=txt(1440,672,'По отцу · шесть поколений',37)+txt(1440,716,'Зелёным отмечены прямые предки Егора',21,'class="sans"')+txt(1440,749,'Нажмите на имя, чтобы открыть карточку и источники',19,'class="sans"');
- return '<div class="fatherStage">'+svgBox('-8 -4 2126 863',body)+'</div>'
 }
 function handwrittenTree(){
  const doc=A[docIds.drawing];
@@ -905,8 +892,8 @@ function familyHome(){
  const story=(key,label,kicker,title,body,link,action='')=>'<section>'+docPhoto(key,label,action)+'<div><div class="folio">'+kicker+'</div><h3>'+title+'</h3><p>'+body+'</p>'+link+'</div></section>';
  return '<div class="edition"><section class="lead"><div class="print">'+docPhoto('group','Евгений, Николай и Ася, 1984 год')+'<div>'+person(31,'Евгений')+', '+person(32,'Николай')+' и '+person(33,'Ася')+'<span>1984</span></div></div>'+
  '<div class="leadCopy"><div class="folio">Семейный архив　 /　 31 декабря 2026</div><h1>Шесть поколений<br>семьи Ткаченко</h1><p>Дядя Женя с родителями, Николаем и Асей. В 1996 году его племянник Олег нарисовал четыре поколения семьи. Здесь собраны обе ветви семьи Егора, сына Олега.</p>'+
- btn('go(0,8)','Общий веер семьи '+icon('next'),'openTree')+
- '<div class="leadLinks">'+readLink('go(0,12)','Рейжевские · пять ветвей')+readLink('go(0,11)','Схема Олега, 1996')+readLink('go(0,9)','Схема обеих ветвей')+'</div></div></section>'+
+ btn('go(0,9)','Открыть семейное дерево '+icon('next'),'openTree')+
+ '<div class="leadLinks">'+readLink('go(0,12)','Рейжевские · пять ветвей')+readLink('go(0,11)','Схема Олега, 1996')+readLink('go(0,8)','Веер предков')+'</div></div></section>'+
  '<div class="buiLead"><div><div class="folio">Буй　 /　 1919 и 1923</div><h2>Пятеро детей Иосифа и Елены</h2><p>В семье помнили имена всех пятерых. В записи о рождении младшего, Миши, указано, что в феврале 1923 года все пятеро были живы.</p></div>'+readLink('go(1,2);jumpToSection(3)','Читать две выписки')+'</div>'+
  '<div class="band"><h2>Семейные истории</h2>'+readLink('go(1,2)','Новые документы')+'</div><div class="chapters">'+
  story('birth','Свидетельство Аси','Буй · 1938','Ася и её родители','На копии свидетельства различимы две строки о родителях. Имена Бориса и Марии совпали с подписями на рисунке Олега.',docLink('birth','Читать выписку'))+
@@ -1001,7 +988,7 @@ for(const [tag,title,a,b,key,caption,...also] of newChapters){
 function go(next,sub=mode[next]){
  closeDoc();closeSide();selected=0;page=next;mode[next]=sub;scale=1;viewControl=null;C.className=next===0?'treePage mode'+sub:next===4?'book':next===3?'map':'';C.scrollTop=0;C.style.removeProperty('--tile');
  $('#nav').innerHTML=labels.map((t,i)=>btn('go('+i+')',t,i===page?'on':'')).join('');
- O.innerHTML=next===0?seg(['Обзор','Семья','По отцу','По матери','Люди'],[3,3,4,2,0,2,3,2,1,1,1,2,2][sub],j=>'go(0,'+[4,8,7,0,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
+ O.innerHTML=next===0?seg(['Обзор','Семья','По отцу','По матери','Люди'],[3,3,4,2,0,2,3,2,1,1,1,2,2][sub],j=>'go(0,'+[4,9,3,0,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
  if(typeof history!=='undefined'&&location.protocol.startsWith('http')){
   const hash=next===0?treeHashes[sub]||'':'';
   if(hash!==fanHash()&&(hash||Object.values(treeHashes).includes(fanHash())))history.replaceState(null,'',location.pathname+location.search+hash)
@@ -1032,6 +1019,8 @@ document.addEventListener('keydown',e=>{
 const fanHash=()=>typeof location!=='undefined'?location.hash:'';
 const treeHashes={0:'#fan-sviridov',7:'#fan-father',8:'#fan',9:'#tree',10:'#generations',11:'#oleg-1996',3:'#father-tree',5:'#father-generations',12:'#relatives'};
 function startView(){
+ const focusId={'#larisa':43,'#zhenya':31,'#nina':65}[fanHash()];
+ if(focusId){locate(focusId);return}
  const sections=['#birth','#yakov','#posad','#buy','#vilna','#moisei'];
  const section=sections.indexOf(fanHash());
  if(section>=0||fanHash()==='#documents'){
