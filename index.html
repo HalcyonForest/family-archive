@@ -97,6 +97,7 @@ main:has(.edition):after{content:'';position:fixed;left:0;right:0;bottom:calc(va
 
 /* Веера обеих ветвей */
 .fanView{position:absolute;inset:calc(var(--edge) + 60px) 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;justify-items:center}
+.bandButton{cursor:pointer}.bandButton:hover{filter:brightness(.94)}
 .fanView .stage{min-width:0;min-height:0;height:auto;align-self:stretch;overflow:hidden}
 .fanView .folio{text-align:center}
 .fanView .unknown text{fill:#62665b}
@@ -408,7 +409,56 @@ const paternalSectors=[
  [58,0,19,'#efe5d2'],[59,19,34.5,'#bcd1d5'],[34,34.5,50,'#d3e4e6'],
  [55,50,69,'#ede6d9'],[56,69,84.5,'#d4dfca'],[57,84.5,100,'#e1eadc'],[35,34.5,42.25,'#dee9ed'],[61,42.25,50,'#e1e6d5']
 ];
-const fanModes=[0,7,8],fanOptions=[[0,1,6],[7,3,5],[8,9,10]];
+const familyBands=[
+ ['По матери','#b1c9de',[46,47,48,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]],
+ ['Ткаченко','#9fcabd',[29,30,31,32,33,50,58]],
+ ['Коростелёвы','#c4d2a8',[49,51,52,53,54,55,56,57]],
+ ['Мария','#edc798',[35,61,78,34,59,40,41,42,43,44,62,63]],
+ ['Яков','#e2b6ab',[37,64,65,66,67,68,69]],
+ ['Соня и Миша','#cec0df',[38,39,70,45,71]],
+ ['Александр','#adcbd4',[36,72,73,74,75,76,77]]
+];
+let fanBranch=-1;
+function selectBand(k){fanBranch=k;go(0,mode[0])}
+function familyWheel(father){
+ const groups=familyBands.map(([name,color,ids],i)=>({name,color,ids,i})).filter(g=>(!father||g.i!==0)&&(fanBranch<0||fanBranch===g.i));
+ const count=groups.reduce((a,g)=>a+g.ids.length,0),single=groups.length===1;
+ const span=single?165:240,step=single?175:160,base=single?130:212,outer=base+3*step;
+ const point=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
+ function arc(r,R,a,b,color,opacity){
+  return '<path d="M'+point(r,a)+'L'+point(R,a)+'A'+R+' '+R+' 0 0 1 '+point(R,b)+'L'+point(r,b)+'A'+r+' '+r+' 0 0 0 '+point(r,a)+'Z" fill="'+color+'" fill-opacity="'+opacity+'" stroke="var(--paper)" stroke-width="3"/>'
+ }
+ let body='',start=-span/2;
+ for(const {name,color,ids,i} of groups){
+  const end=start+span*ids.length/count,mid=(start+end)/2;
+  if(!single){
+   const [x,y]=point(158,mid);
+   body+='<g role="button" class="bandButton" onclick="selectBand('+i+')">'+arc(100,base,start,end,color,1)+'<g transform="translate('+x+' '+y+') rotate('+(mid+(mid<0?90:-90))+')">'+txt(0,5,name,Math.min(18,155/name.length))+'</g></g>'
+  }
+  let offset=0;
+  for(let ring=0;ring<3;ring++){
+   const n=[Math.max(1,Math.round(ids.length*.24)),Math.round(ids.length*.33),ids.length-offset][ring];
+   const r=base+ring*step;
+   for(let j=0;j<n;j++){
+    const id=ids[offset++],a=start+(end-start)*j/n,b=start+(end-start)*(j+1)/n,m=(a+b)/2;
+    const [x,y]=point(r+step/2,m);
+    const lines=P[id].name.includes(' ')&&!P[id].name.includes('(?)')?treeName(id):[P[id].name];
+    const font=Math.min(single?25:21,Math.floor((step-14)/(.63*Math.max(...lines.map(v=>v.length)))),Math.floor((b-a)*r*.017/2.5));
+    const label='<g transform="translate('+x+' '+y+') rotate('+(m+(m<0?90:-90))+')">'+lines.map((v,k)=>txt(0,(k-(lines.length-1)/2)*font*1.08+font*.31,v,font)).join('')+'</g>';
+    body+=node(id,arc(r,r+step,a,b,color,[.81,.61,.41][ring])+label)
+   }
+  }
+  start=end
+ }
+ body+=node(28,'<circle r="98" fill="#305648"/>'+txt(0,-6,'Егор',36,'style="fill:white"')+txt(0,26,'Ткаченко',28,'style="fill:white"'));
+ const title=single?groups[0].name:(father?'По отцу':'Вся семья по ветвям')+' · '+(count+1)+' человек';
+ const jump=single?btn('selectBand(-1)','← Все ветви'):btn('bandMenu()','Увеличить ветвь '+icon('next'));
+ return '<section class="fanView"><div class="folio">'+title+'</div>'+svgBox([-outer-5,-outer-5,outer*2+10,outer+(single?110:outer*.5+10)].join(' '),body)+'<div class="fanLinks">'+jump+btn('go(0,'+(father?14:13)+')','Прямые предки '+icon('next'))+'</div></section>'
+}
+function bandMenu(){
+ show('<h1>Ветви семьи</h1><p>Цвет объединяет родственников. Кольца здесь не обозначают поколения.</p>'+familyBands.map(([name,color,ids],i)=>mode[0]===7&&!i?'':btn('selectBand('+i+')','<span>'+name+'</span>'+icon('next'),'entry')).join(''))
+}
+const fanModes=[0,7,8,13,14],fanOptions=[[0,1,6],[7,3,5],[8,9,10]];
 function fanView(father){
  const compact=typeof matchMedia==='function'&&matchMedia('(max-aspect-ratio: 4/5)').matches;
  const limit=compact?(father?46:47):73, radius=compact?610:548, core=compact?100:84;
@@ -452,7 +502,7 @@ function fanView(father){
  const width=Math.ceil(point(radius,limit)[0]+10);
  const defs='<defs><pattern id="unfilled" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#deded4" stroke-width="1"/></pattern></defs>';
  const label=father?'По отцовской линии · 6 поколений':'Свиридовы и Городничие';
- const extra=father?btn('go(0,11)','Схема Олега · 1996 '+icon('next'))+btn('documentView('+docIds.birth+')','Свидетельство Аси '+icon('next')):
+ const extra=father?btn('go(0,7)','Все ветви '+icon('next'))+btn('documentView('+docIds.birth+')','Свидетельство Аси '+icon('next')):
   btn('playTour()','▷　Обзор · 50 с','tourStart')+btn('go(0,1)','Братья, сёстры и дети '+icon('next'))+btn('documentView(57)','Две фамилии на одном листе '+icon('next'));
  return '<section class="fanView"><div class="folio">'+label+'</div>'+svgBox([-width,-radius-6,width*2,radius+core+12].join(' '),defs+body)+'<div class="fanLinks">'+extra+'</div></section>'
 }
@@ -478,15 +528,16 @@ function familyChart(both){
  [[53,0],[54,1.5],[32,3],[33,4],[40,5],[41,7],[64,9],[65,10],[66,11],[67,12],[45,13],[71,14],[72,15],[73,16]],
  [[51,0],[52,1],[49,2],[30,3],[31,4],[42,5],[43,6],[62,7],[44,8],[68,9.5],[69,10.5]],
  [[50,3],[29,2],[63,6],[74,16]],
- [[28,both ? .125 : 2],[75,15],[76,16],[77,17]]
+ [[28,both ? -1.875 : 2],[75,15],[76,16],[77,17]]
  ];
  if(both){
- rows[1].push([5,-4],[6,-3],[3,-2],[4,-1]);
- rows[2].push([2,-3.5],[1,-1.5]);rows[3].push([47,-2.5],[48,-1]);rows[4].push([46,-1.75])
+ rows[1].push([5,-9],[6,-8],[3,-7],[4,-6]);
+ rows[2].push([2,-8.5],[1,-7],[7,-6],[8,-5],[9,-4],[10,-3],[11,-2],[12,-1]);
+ rows[3].push([47,-6.5],[48,-5],[13,-4],[14,-3]);rows[4].push([46,-5.75],[15,-4.5],[16,-3.5])
  }
- const portrait=portraitMode(),cols=both?22:18;
+ const portrait=portraitMode(),cols=both?27:18;
  const w=portrait?1176:cols*208,h=portrait?cols*120:6*164;
- const point=(c,r)=>{const u=c+(both?4:0)+.5;return portrait?[(5.5-r)*196,u*120]:[u*208,(r+.5)*164]};
+ const point=(c,r)=>{const u=c+(both?9:0)+.5;return portrait?[(5.5-r)*196,u*120]:[u*208,(r+.5)*164]};
  const pos=new Map();
  rows.forEach((row,r)=>row.forEach(([id,c])=>pos.set(id,[c,r])));
  let body='';
@@ -506,7 +557,8 @@ function familyChart(both){
  group([53,54],[51,52,49]);group([32,33],[30,31]);group([40],[42]);group([41],[43,44]);
  group([65],[68,69]);line([pos.get(45),pos.get(71)]);line([pos.get(43),pos.get(62)]);
  group([43],[63]);group([49,30],[29,50]);group([74],[75,76,77]);
- if(both){group([5,6],[2]);group([3,4],[1]);group([1,2],[47]);group([47,48],[46])}
+ if(both){group([5,6],[2]);group([3,4],[1]);group([1,2],[47]);group([47,48],[46]);group([8],[13,14]);group([13],[15,16]);
+ line([[-7,2],[-1,2]],true)}
  group(both?[29,46]:[29],[28]);
  const detail={31:'Женя · брат Андрея',37:'брат Марии',41:'сын Марии',43:'дочь Якова',65:'дочь Якова Иосифовича',74:'правнучка · по семье',78:'по рассказу',45:'сын Сони',63:'дочь Ларисы',62:'муж Ларисы',71:'жена Виктора',72:'дочь Александра',35:'по семье',61:'по семье',33:'18.12.1938'};
  for(const [id,p] of pos){
@@ -557,7 +609,7 @@ function joinedFan(){
  segment(5,28,47,'#c7d2df');segment(6,47,66,'#e2e4ed');
  segment(3,66,83,'#e5c4ba');segment(4,83,100,'#efded0');
  const box=compact?'-381 -617 762 1150':'-582 -550 1152 670';
- const info=btn('go(0,11)','Схема Олега · 1996 '+icon('next'))+btn('documentView('+docIds.birth+')','Свидетельство Аси '+icon('next'));
+ const info=btn('go(0,8)','Вся семья '+icon('next'))+btn('documentView('+docIds.birth+')','Свидетельство Аси '+icon('next'));
  return '<section class="fanView joined"><div class="folio">Предки Егора · Шесть поколений</div>'+svgBox(box,body)+'<div class="fanLinks">'+info+'</div></section>'
 }
 
@@ -570,7 +622,7 @@ function familyTree(){
  for(let [k,[x,y]] of Object.entries(pos)){let i=+k,n=P[i].name.split(' '),w=n.length>1?170:105;b+=node(i,'<rect x="'+(x-w/2)+'" y="'+(y-42)+'" rx="14" width="'+w+'" height="84" fill="'+(tint[i]||'#e5e4d7')+'"/>'+txt(x,y-(n.length>1?16:2),n[0],20)+(n.length>1?txt(x,y+5,n.at(-1),17):'')+txt(x,y+26,P[i].dob||'',13,'class="sans"'))}
  return svgBox('-35 -20 1270 895',b)
 }
-function locate(i){go(0,directIds.includes(i)?9:P[i].side?3:1);
+function locate(i){go(0,directIds.includes(i)||(i>=7&&i<=16)?9:P[i].side?3:1);
  const el=C.querySelector('.node[onclick="profile('+i+')"] rect');
  if(!el)return;
  el.setAttribute('stroke','#305648');el.setAttribute('stroke-width',5);
@@ -893,7 +945,7 @@ function familyHome(){
  return '<div class="edition"><section class="lead"><div class="print">'+docPhoto('group','Евгений, Николай и Ася, 1984 год')+'<div>'+person(31,'Евгений')+', '+person(32,'Николай')+' и '+person(33,'Ася')+'<span>1984</span></div></div>'+
  '<div class="leadCopy"><div class="folio">Семейный архив　 /　 31 декабря 2026</div><h1>Шесть поколений<br>семьи Ткаченко</h1><p>Дядя Женя с родителями, Николаем и Асей. В 1996 году его племянник Олег нарисовал четыре поколения семьи. Здесь собраны обе ветви семьи Егора, сына Олега.</p>'+
  btn('go(0,9)','Открыть семейное дерево '+icon('next'),'openTree')+
- '<div class="leadLinks">'+readLink('go(0,12)','Рейжевские · пять ветвей')+readLink('go(0,11)','Схема Олега, 1996')+readLink('go(0,8)','Веер предков')+'</div></div></section>'+
+ '<div class="leadLinks">'+readLink('go(0,12)','Рейжевские · пять ветвей')+readLink('go(0,11)','Схема Олега, 1996')+readLink('go(0,8)','Веер всей семьи')+'</div></div></section>'+
  '<div class="buiLead"><div><div class="folio">Буй　 /　 1919 и 1923</div><h2>Пятеро детей Иосифа и Елены</h2><p>В семье помнили имена всех пятерых. В записи о рождении младшего, Миши, указано, что в феврале 1923 года все пятеро были живы.</p></div>'+readLink('go(1,2);jumpToSection(3)','Читать две выписки')+'</div>'+
  '<div class="band"><h2>Семейные истории</h2>'+readLink('go(1,2)','Новые документы')+'</div><div class="chapters">'+
  story('birth','Свидетельство Аси','Буй · 1938','Ася и её родители','На копии свидетельства различимы две строки о родителях. Имена Бориса и Марии совпали с подписями на рисунке Олега.',docLink('birth','Читать выписку'))+
@@ -986,26 +1038,27 @@ for(const [tag,title,a,b,key,caption,...also] of newChapters){
 }
 
 function go(next,sub=mode[next]){
+ if(page!==next||mode[0]!==sub)fanBranch=-1;
  closeDoc();closeSide();selected=0;page=next;mode[next]=sub;scale=1;viewControl=null;C.className=next===0?'treePage mode'+sub:next===4?'book':next===3?'map':'';C.scrollTop=0;C.style.removeProperty('--tile');
  $('#nav').innerHTML=labels.map((t,i)=>btn('go('+i+')',t,i===page?'on':'')).join('');
- O.innerHTML=next===0?seg(['Обзор','Семья','По отцу','По матери','Люди'],[3,3,4,2,0,2,3,2,1,1,1,2,2][sub],j=>'go(0,'+[4,9,3,0,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
+ O.innerHTML=next===0?seg(['Обзор','Семья','По отцу','По матери','Люди'],[3,3,4,2,0,2,3,2,1,1,1,2,2,1,2][sub],j=>'go(0,'+[4,9,3,0,2][j]+')','pill branches'):next===4?'':seg(modes[page],sub,k=>'go('+page+','+k+')');
  if(typeof history!=='undefined'&&location.protocol.startsWith('http')){
   const hash=next===0?treeHashes[sub]||'':'';
   if(hash!==fanHash()&&(hash||Object.values(treeHashes).includes(fanHash())))history.replaceState(null,'',location.pathname+location.search+hash)
  }
  T.innerHTML='';
  if(next===0){
-  C.innerHTML=[fan,familyTree,peopleList,fatherTree,familyHome,generations,sviridovList,fatherFan,joinedFan,joinedTree,joinedList,handwrittenTree,relatives][sub]();
-  const options=fanOptions.find(group=>group.includes(sub));
+  C.innerHTML=[fan,familyTree,peopleList,fatherTree,familyHome,generations,sviridovList,()=>familyWheel(true),()=>familyWheel(false),joinedTree,joinedList,handwrittenTree,relatives,joinedFan,fatherFan][sub]();
+  const options=fanOptions.find(group=>group.includes(sub===13?8:sub===14?7:sub));
   if(sub===0)T.innerHTML=btn("depth=3-depth;go(0,0)",icon('layers')+(depth===2?'2 поколения':'1 поколение'),'pill');
-  if(options)T.innerHTML+=seg(['Веер','Схема','Поколения'],options.indexOf(sub),j=>'go(0,'+options[j]+')');
+  if(options)T.innerHTML+=seg(['Веер','Схема','Поколения'],options.indexOf(sub===13?8:sub===14?7:sub),j=>'go(0,'+options[j]+')');
 
  }
  if(next===1)C.innerHTML=sub===2?collections():sub===0?'<div class="grid">'+pics.map(i=>btn('documentView('+i+')','<img loading="lazy" src="'+A[i].pic+'" alt="'+esc(A[i].title)+'">','',A[i].title)).join('')+'</div>':'<div class="list"><h1>Указатель</h1><p class="muted">'+(A.length-1)+' материалов · '+pics.length+' с изображениями</p>'+A.slice(1).map(a=>artRow(a.id)).join('')+'</div>';
  if(next===2)C.innerHTML=timeline();
  if(next===3)C.innerHTML=mapView();
  if(next===4){C.innerHTML=article();T.innerHTML=btn('contents()',icon('layers')+'Оглавление','pill')+btn('window.print()',icon('down')+'Печать книги','pill')}
- if((next===0&&([0,1,3,7,8,9,11].includes(sub)))||(next===1&&!sub)||next===3){T.innerHTML+=zoomUI()+arrow("go(page)",'fit','Вписать в окно','pill round');if(C.querySelector('.stage'))viewControl=pan(C.querySelector('.stage'))}
+ if((next===0&&([0,1,3,7,8,9,11,13,14].includes(sub)))||(next===1&&!sub)||next===3){T.innerHTML+=zoomUI()+arrow("go(page)",'fit','Вписать в окно','pill round');if(C.querySelector('.stage'))viewControl=pan(C.querySelector('.stage'))}
  icons()
 }
 document.addEventListener('keydown',e=>{
@@ -1017,7 +1070,7 @@ document.addEventListener('keydown',e=>{
  if(['+','=','-','0'].includes(e.key)&&!e.metaKey&&!e.ctrlKey)zoomBy(e.key==='0'?0:e.key==='-'?-1:1,V.hidden?'main':'scan')
 });
 const fanHash=()=>typeof location!=='undefined'?location.hash:'';
-const treeHashes={0:'#fan-sviridov',7:'#fan-father',8:'#fan',9:'#tree',10:'#generations',11:'#oleg-1996',3:'#father-tree',5:'#father-generations',12:'#relatives'};
+const treeHashes={0:'#fan-sviridov',7:'#fan-father',8:'#fan',9:'#tree',10:'#generations',11:'#oleg-1996',3:'#father-tree',5:'#father-generations',12:'#relatives',13:'#ancestors',14:'#ancestors-father'};
 function startView(){
  const focusId={'#larisa':43,'#zhenya':31,'#nina':65}[fanHash()];
  if(focusId){locate(focusId);return}
@@ -1032,7 +1085,7 @@ if(typeof window!=='undefined'){
  window.addEventListener('hashchange',startView);
  window.matchMedia('(max-aspect-ratio: 4/5)').addEventListener('change',()=>{
   if(page===0&&(fanModes.includes(mode[0])||[3,9].includes(mode[0]))){
-   C.innerHTML=({0:fan,3:fatherTree,7:fatherFan,8:joinedFan,9:joinedTree})[mode[0]]();viewControl=pan(C.querySelector('.stage'));icons()
+   C.innerHTML=({0:fan,3:fatherTree,7:()=>familyWheel(true),8:()=>familyWheel(false),13:joinedFan,14:fatherFan,9:joinedTree})[mode[0]]();viewControl=pan(C.querySelector('.stage'));icons()
   }
  })
 }
